@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Mapping History</h2>
+    <p>Saved mappings for your experiments. These records are stored locally and do not change SAM-CyFra's official associations.</p>
+    <div class="mb-3">
+        <a class="btn btn-primary" href="{% url 'automatic_mapping' %}">New Mapping</a>
+        <a class="btn btn-outline-secondary" href="{% url 'automatic_mapping' %}?current=1">Resume Current Mapping</a>
+    </div>
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    {% if success %}<div class="alert alert-success">{{ success }}</div>{% endif %}
+    {% if history_runs %}
+    <div class="table-responsive"><table class="table table-striped table-bordered">
+        <thead><tr><th>Saved at</th><th>Subcategory</th><th>Model</th><th>Qwen Time (min)</th><th>Proposed</th><th>Approved</th><th>Details</th><th>Download CSV</th><th>Delete</th></tr></thead>
+        <tbody>{% for run in history_runs %}
+            <tr>
+                <td>{{ run.updated_at }}</td><td>{{ run.subcategory }}</td><td>{{ run.model }}{% if run.temperature != None %} (temp. {{ run.temperature|floatformat:1 }}){% endif %}</td>                <td>{% if run.llm_minutes != None %}{{ run.llm_minutes|floatformat:2 }} min{% else %}—{% endif %}</td>
+                <td>{{ run.count }}</td><td>{{ run.approved_count }}</td>
+                <td><a class="btn btn-outline-primary btn-sm" href="{% url 'automatic_mapping' %}?history=1&amp;run={{ run.id }}">Open</a></td>
+                <td><a class="btn btn-outline-success btn-sm" href="{% url 'automatic_mapping' %}?history=1&amp;download_run={{ run.id }}">Download CSV</a></td>
+                <td>
+                    <form method="post" action="{% url 'automatic_mapping' %}" onsubmit="return confirm('Delete this saved mapping permanently?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete_mapping_history">
+                        <input type="hidden" name="run_id" value="{{ run.id }}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                    </form>
+                </td>
+            </tr>
+        {% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="alert alert-info">No saved mappings yet. Generate a mapping, review it, and click Save Review Decisions.</div>{% endif %}
+    {% if history_selected %}
+    <hr><h3>Saved Mapping — {{ history_selected.subcategory }}</h3>
+    <p><strong>Last saved:</strong> {{ history_selected.updated_at }}<br>
+    <strong>Model:</strong> {{ history_selected.model }}{% if history_selected.temperature != None %} (temp. {{ history_selected.temperature|floatformat:1 }}){% endif %}<br>     <strong>Subcategory description:</strong> {{ history_selected.subcategory_description }}</p>
+    <p><strong>Qwen Processing Time:</strong> {% if history_selected.llm_minutes != None %}{{ history_selected.llm_minutes|floatformat:2 }} min{% else %}Not recorded{% endif %}</p>
+    <p class="text-muted">Read-only snapshot, including all review decisions. Use New Mapping to run another experiment.</p>
+    {% for proposal in history_selected.proposals %}
+    <div class="card mb-3"><div class="card-body">
+        <h5 class="card-title">{{ proposal.Control_Code }}</h5>
+        <p><strong>Control description:</strong> {{ proposal.Control_Description }}</p>
+        <p><strong>LLM motivation:</strong> {{ proposal.Motivation }}</p>
+        <p><strong>Review decision:</strong> {{ proposal.Review_Decision }}</p>
+    </div></div>
+    {% empty %}<p>Qwen did not propose controls in this run.</p>{% endfor %}
+    <details><summary>BM25 Candidates ({{ history_selected.candidates|length }})</summary>
+        <div class="table-responsive mt-3"><table class="table table-sm table-bordered"><thead><tr><th>Code</th><th>Description</th><th>BM25 Score</th></tr></thead><tbody>
+        {% for control in history_selected.candidates %}
+        <tr><td>{{ control.Control_Code }}</td><td>{{ control.Control_Description }}</td><td>{{ control.score }}</td></tr>
+        {% endfor %}</tbody></table></div>
+    </details>
+    {% endif %}
+</div>
+{% endblock %}
