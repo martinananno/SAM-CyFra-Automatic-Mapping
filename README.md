@@ -36,13 +36,26 @@ descritto in Elia, Granata e Rak (ARES 2025).
 
 Requisiti: Python 3.8+, MySQL o MariaDB, [Ollama](https://ollama.com).
 
-```bash
+**Windows (PowerShell)**
+```powershell
 python -m venv venv
-venv\Scripts\activate            # Linux/macOS: source venv/bin/activate
+venv\Scripts\activate
 pip install -r requirements.txt
 mysql -u root -p -e "CREATE DATABASE samcyfra CHARACTER SET utf8mb4"
 cmd /c "mysql -u root -p samcyfra < egov_db.sql"
-$env:DB_PASSWORD="la-tua-password"   # Linux/macOS: export DB_PASSWORD="..."
+$env:DB_PASSWORD="la-tua-password"
+python manage.py migrate
+python manage.py runserver
+```
+
+**Linux / macOS**
+```bash
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+mysql -u root -p -e "CREATE DATABASE samcyfra CHARACTER SET utf8mb4"
+mysql -u root -p samcyfra < egov_db.sql
+export DB_PASSWORD="la-tua-password"
 python manage.py migrate
 python manage.py runserver
 ```
